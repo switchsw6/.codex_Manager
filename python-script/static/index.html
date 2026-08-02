@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>.codex_Manager</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="/api/hlcss">
+</head>
+<body>
+<header>
+  <div class="brand">.codex_Manager</div>
+  <div class="shortcuts">
+    <button id="btnShortcuts" title="快捷入口">⚡ 快捷入口</button>
+    <button id="btnConversation" title="对话时间线视图">💬 对话视图</button>
+  </div>
+  <div class="root" id="rootPath">加载中…</div>
+</header>
+
+<main>
+  <aside id="sidebar">
+    <div class="side-head">
+      <input id="filter" type="text" placeholder="过滤文件名…">
+      <button id="refresh" title="刷新">↻</button>
+    </div>
+    <div id="tree"></div>
+  </aside>
+
+  <div id="splitter" title="拖动调整宽度"></div>
+
+  <section id="content">
+    <div id="placeholder" class="placeholder">从左侧选择文件查看或编辑</div>
+
+    <!-- 文本编辑器（带语法高亮） -->
+    <div id="editorPane" class="pane hidden">
+      <div class="pane-head">
+        <span id="edPath" class="path"></span>
+        <span class="spacer"></span>
+        <span id="edInfo" class="info"></span>
+        <button id="edDelete" class="danger">删除</button>
+        <button id="edRename">重命名</button>
+        <button id="edSave" class="primary">保存</button>
+      </div>
+      <div id="edSearch" class="ed-search">
+        <label class="search-enable" title="启用搜索"><input type="checkbox" id="edSearchOn" checked></label>
+        <input id="edSearchInput" list="edSearchHist" type="text" placeholder="搜索文本… (Enter 下一个, Shift+Enter 上一个)">
+        <datalist id="edSearchHist"></datalist>
+        <span id="edSearchCount" class="count">0/0</span>
+        <button id="edSearchPrev" title="上一个">↑</button>
+        <button id="edSearchNext" title="下一个">↓</button>
+        <span class="spacer"></span>
+        <button id="edSearchClose" title="清空 (Esc)">清空</button>
+      </div>
+      <div class="ed-container">
+        <pre id="edHighlight" class="hl" contenteditable="false"></pre>
+        <textarea id="edArea" spellcheck="false"></textarea>
+      </div>
+    </div>
+
+    <!-- 会话表格视图 -->
+    <div id="sessionPane" class="pane hidden">
+      <div class="pane-head">
+        <span id="sePath" class="path"></span>
+        <span class="spacer"></span>
+        <span id="seMeta" class="info"></span>
+        <button id="seDelete" class="danger">删除文件</button>
+      </div>
+      <div class="session-controls">
+        <!-- 类型多选 -->
+        <div class="ms-dropdown" id="seTypeDrop">
+          <button type="button" class="ms-toggle" id="seTypeToggle">全部类型 ▾</button>
+          <div class="ms-panel hidden" id="seTypePanel">
+            <label><input type="checkbox" value="message">message</label>
+            <label><input type="checkbox" value="reasoning">reasoning</label>
+            <label><input type="checkbox" value="function_call">function_call</label>
+            <label><input type="checkbox" value="function_call_output">output</label>
+            <label><input type="checkbox" value="session_meta">session_meta</label>
+            <label><input type="checkbox" value="token_count">token_count</label>
+          </div>
+        </div>
+        <!-- 角色多选 -->
+        <div class="ms-dropdown" id="seRoleDrop">
+          <button type="button" class="ms-toggle" id="seRoleToggle">全部角色 ▾</button>
+          <div class="ms-panel hidden" id="seRolePanel">
+            <label><input type="checkbox" value="user">user</label>
+            <label><input type="checkbox" value="assistant">assistant</label>
+            <label><input type="checkbox" value="developer">developer</label>
+            <label><input type="checkbox" value="system">system</label>
+            <label><input type="checkbox" value="tool">tool</label>
+          </div>
+        </div>
+        <button id="seBackupSel" class="se-backup-btn" title="把勾选的行单独备份成一个 .bak 文件" disabled>备份所选</button>
+        <span id="seSelCount" class="se-sel-count"></span>
+        <span class="spacer"></span>
+        <div id="sePager" class="se-pager hidden">
+          <button id="sePrevPage" title="上一页">‹</button>
+          <span id="sePageInfo" class="page-info">–</span>
+          <button id="seNextPage" title="下一页">›</button>
+          <select id="sePageSize" title="每页条数">
+            <option value="300">300/页</option>
+            <option value="800" selected>800/页</option>
+            <option value="2000">2000/页</option>
+            <option value="5000">5000/页</option>
+          </select>
+        </div>
+      </div>
+      <!-- 会话内查找（Ctrl+F 触发，浏览器内查找式高亮 + 上/下一个） -->
+      <div id="seSearch" class="ed-search">
+        <label class="search-enable" title="启用搜索"><input type="checkbox" id="seSearchOn" checked></label>
+        <input id="seSearchInput" list="seSearchHist" type="text" placeholder="查找…(Enter 下一个, Shift+Enter 上一个)">
+        <datalist id="seSearchHist"></datalist>
+        <span id="seSearchCount" class="count">0/0</span>
+        <button id="seSearchPrev" title="上一个">↑</button>
+        <button id="seSearchNext" title="下一个">↓</button>
+        <span class="spacer"></span>
+        <button id="seSearchClose" title="清空 (Esc)">清空</button>
+      </div>
+      <div class="session-table-wrap">
+        <table id="seTable" class="session-table">
+          <thead>
+            <tr>
+              <th style="width:34px" class="col-check"><input type="checkbox" id="seCheckAll" title="全选/取消本页"></th>
+              <th style="width:78px">行号 / 序</th>
+              <th style="width:140px">时间戳</th>
+              <th style="width:120px">识别类型</th>
+              <th style="width:100px">角色</th>
+              <th>预览</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 对话时间线视图：对话展开，其他事件逐条折叠 -->
+    <div id="conversationPane" class="pane hidden">
+      <div class="pane-head">
+        <span id="cvPath" class="path"></span>
+        <span class="spacer"></span>
+        <span id="cvMeta" class="info"></span>
+        <button id="cvCollapseEvents" title="开启后只显示用户和模型对话，连续事件折叠成组">收起事件</button>
+      </div>
+      <div id="conversationTimeline" class="conversation-timeline"></div>
+    </div>
+
+    <!-- 只读提示 -->
+    <div id="readonlyPane" class="pane hidden">
+      <div class="pane-head"><span id="roPath" class="path"></span></div>
+      <div class="ro-msg" id="roMsg"></div>
+    </div>
+  </section>
+</main>
+
+<!-- 右键菜单（文件树） -->
+<div id="contextMenu" class="context-menu hidden">
+  <div class="ctx-item" data-action="open">打开</div>
+  <div class="ctx-item" data-action="rename">重命名</div>
+  <div class="ctx-item" data-action="delete">删除</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item" data-action="newfile">新建文件</div>
+  <div class="ctx-item" data-action="newdir">新建文件夹</div>
+</div>
+
+<!-- 右键菜单（会话预览行） -->
+<div id="seContextMenu" class="context-menu hidden">
+  <div class="ctx-item" data-se-action="selectall">全选文本</div>
+  <div class="ctx-item" data-se-action="copy">复制预览文本</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item" data-se-action="editraw">编辑原始 JSON</div>
+  <div class="ctx-item" data-se-action="deleterow">删除整行</div>
+</div>
+
+<!-- 右键菜单（对话时间线文本） -->
+<div id="cvContextMenu" class="context-menu hidden">
+  <div class="ctx-item" data-cv-action="edit">修改文本</div>
+  <div class="ctx-item" data-cv-action="copy">复制文本</div>
+  <div class="ctx-item" data-cv-action="copyraw">复制原始 JSON</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item" data-cv-action="editraw">编辑原始 JSON</div>
+  <div class="ctx-item danger-text" data-cv-action="deleterow">删除整行</div>
+</div>
+
+<!-- 快捷入口面板 -->
+<div id="shortcutsPanel" class="modal hidden">
+  <div class="modal-content">
+    <div class="modal-head">
+      <span>快捷入口</span>
+      <button id="closeShortcuts" class="close">×</button>
+    </div>
+    <div class="modal-body" id="shortcutsBody"></div>
+  </div>
+</div>
+
+<!-- 会话行编辑器（仅原始 JSON） -->
+<div id="lineEditor" class="modal hidden">
+  <div class="modal-content large">
+    <div class="modal-head">
+      <span>编辑第 <span id="leLineNo"></span> 行（原始 JSON）</span>
+      <button id="closeLineEditor" class="close">×</button>
+    </div>
+    <div id="leSearch" class="ed-search">
+      <label class="search-enable" title="启用搜索"><input type="checkbox" id="leSearchOn" checked></label>
+      <input id="leSearchInput" list="leSearchHist" type="text" placeholder="搜索… (Enter 下一个, Shift+Enter 上一个)">
+      <datalist id="leSearchHist"></datalist>
+      <span id="leSearchCount" class="count">0/0</span>
+      <button id="leSearchPrev" title="上一个">↑</button>
+      <button id="leSearchNext" title="下一个">↓</button>
+      <span class="spacer"></span>
+      <button id="leSearchClose" title="清空 (Esc)">清空</button>
+    </div>
+    <div class="modal-body">
+      <div id="leRaw" class="le-panel">
+        <div class="le-raw-bar">
+          <label class="le-fmt-toggle" title="以缩进格式显示，结构更清晰；保存时自动压缩回单行 JSONL">
+            <input type="checkbox" id="leFmt"> JSON 格式化（缩进）
+          </label>
+        </div>
+        <div class="le-raw-container">
+          <pre id="leRawHighlight" class="hl"></pre>
+          <textarea id="leRawArea" spellcheck="false"></textarea>
+        </div>
+        <button id="leSaveRaw" class="primary">保存原始 JSON</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 全局加载遮罩（打开大会话、备份等耗时操作时显示） -->
+<div id="loading" class="loading hidden">
+  <div class="loading-box">
+    <div class="spinner"></div>
+    <span id="loadingMsg" class="loading-msg">加载中…</span>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script src="app.js"></script>
+</body>
+</html>
