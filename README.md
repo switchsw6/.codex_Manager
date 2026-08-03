@@ -9,6 +9,10 @@
 
 两种版本使用同一套核心源码和界面，功能保持一致。仓库中只有本 README；编译完成的 EXE 不提交到 Git，而是上传到 GitHub Releases。
 
+## 注意
+
+请提前备份好重要数据！
+
 ## 功能
 
 - 浏览和编辑 Codex 目录中的文本文件
@@ -121,30 +125,6 @@ python start.py
 
 EXE 版默认读取 `%USERPROFILE%\.codex`。
 
-## GitHub 发布
-
-源码正常提交到仓库：
-
-```powershell
-git add .
-git commit -m "Release .codex_Manager"
-git push -u origin main
-```
-
-### 手动发布 EXE
-
-1. 执行 `.\windows-exe\build.ps1`。
-2. 在 GitHub 创建 Release。
-3. 上传 `windows-exe\dist\.codex_Manager.exe`。
-
-### 自动发布 EXE
-
-仓库包含 `.github/workflows/windows-release.yml`。推送 `v*` 标签后，GitHub Actions 会自动构建并创建 Release：
-
-```powershell
-git tag v1.0.0
-git push origin v1.0.0
-```
 
 ## 仓库结构
 
